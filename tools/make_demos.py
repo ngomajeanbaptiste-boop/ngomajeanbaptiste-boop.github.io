@@ -17,8 +17,7 @@ def banner(keys, prefixes, idb):
           "}catch(e){}location.reload()})()")
     return '''<div id="demo-bandeau" style="position:fixed;left:0;right:0;bottom:0;z-index:99999;box-shadow:0 -2px 8px rgba(0,0,0,.15);background:#f4c430;color:#2b2100;font:600 14px/1.35 system-ui,sans-serif;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;text-align:center">
 <span>Version de démonstration : toutes les données sont fictives.</span>
-<button type="button" onclick="if(confirm('Remettre la démo à zéro ?')){js}" style="font:inherit;background:#2b2100;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Recharger la démo</button>
-<a href="/" style="color:#2b2100">← Retour au site</a></div>
+<button type="button" onclick="if(confirm('Remettre la démo à zéro ?')){js}" style="font:inherit;background:#2b2100;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Recharger la démo</button></div>
 <script>document.body.style.paddingBottom='48px'</script>
 '''.replace('{js}', js.replace('"', '&quot;'))
 

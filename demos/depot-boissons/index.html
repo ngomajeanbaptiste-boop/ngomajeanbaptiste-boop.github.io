@@ -94,8 +94,7 @@ pre.msg{white-space:pre-wrap;background:#f3f2ef;border-radius:8px;padding:10px;f
 <body>
 <div id="demo-bandeau" style="position:fixed;left:0;right:0;bottom:0;z-index:99999;box-shadow:0 -2px 8px rgba(0,0,0,.15);background:#f4c430;color:#2b2100;font:600 14px/1.35 system-ui,sans-serif;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;text-align:center">
 <span>Version de démonstration : toutes les données sont fictives.</span>
-<button type="button" onclick="if(confirm('Remettre la démo à zéro ?'))(function(){try{localStorage.removeItem('depot_demo_v1');indexedDB.deleteDatabase('depot_demo_photos');}catch(e){}location.reload()})()" style="font:inherit;background:#2b2100;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Recharger la démo</button>
-<a href="/" style="color:#2b2100">← Retour au site</a></div>
+<button type="button" onclick="if(confirm('Remettre la démo à zéro ?'))(function(){try{localStorage.removeItem('depot_demo_v1');indexedDB.deleteDatabase('depot_demo_photos');}catch(e){}location.reload()})()" style="font:inherit;background:#2b2100;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Recharger la démo</button></div>
 <script>document.body.style.paddingBottom='48px'</script>
 
 <div class="top"><header><h1 id="hname">Dépôt de Boissons</h1><button id="inst" class="btn sm" style="display:none;background:#fff">Installer l'appli</button><span id="sb" class="badge">Caisse fermée</span></header><nav id="nav"></nav></div>
