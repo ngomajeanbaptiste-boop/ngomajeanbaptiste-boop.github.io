@@ -93,7 +93,7 @@ pre.msg{white-space:pre-wrap;background:#f3f2ef;border-radius:8px;padding:10px;f
 </head>
 <body>
 <div id="demo-bandeau" style="position:fixed;left:0;right:0;bottom:0;z-index:99999;box-shadow:0 -2px 8px rgba(0,0,0,.15);background:#f4c430;color:#2b2100;font:600 14px/1.35 system-ui,sans-serif;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;text-align:center">
-<span>Version de démonstration : toutes les données sont fictives.</span>
+<span>Version de démonstration : toutes les données sont fictives. Remise à zéro tous les 7 jours.</span>
 <button type="button" onclick="if(confirm('Remettre la démo à zéro ?'))(function(){try{localStorage.removeItem('depot_demo_v1');indexedDB.deleteDatabase('depot_demo_photos');}catch(e){}location.reload()})()" style="font:inherit;background:#2b2100;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Recharger la démo</button></div>
 <script>document.body.style.paddingBottom='48px'</script>
 
@@ -116,7 +116,7 @@ const dt=iso=>{const d=new Date(iso);return d.toLocaleDateString('fr-FR')+' '+d.
 const dOnly=iso=>new Date(iso).toLocaleDateString('fr-FR');
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 
-const SEED=[['"33" Export 33 cl','Bière',7200],['"33" Export 65 cl','Bière',6600],['Beaufort 50 cl','Bière',10160],['Booster 30 cl','Alcool',10800],['Castel 50 cl','Bière',9800],['Chill 33 cl','Bière',7200],['Chill 50 cl','Bière',9600],['Doppel Munich 33 cl','Bière',7200],['Doppel Munich 65 cl','Bière',6600],['Guinness 33 cl','Bière',14400],['Guinness 65 cl','Bière',11500],['Jus 30 cl','Sucrerie',4800],['Jus 60 cl','Sucrerie',4500],['Regab 33 cl','Bière',7200],['Regab 65 cl','Bière',5200],['Sombreros 33 cl','Bière',7200],['Sombreros 50 cl','Bière',10160],['Sumol 60 cl','Sucrerie',5905],['Vino Cola 33 cl','Sucrerie',6900],['Flag 50 cl','Bière',8000]];
+const SEED=[['"33" Export 33 cl','Bière'],['"33" Export 65 cl','Bière'],['Beaufort 50 cl','Bière'],['Booster 30 cl','Alcool'],['Castel 50 cl','Bière'],['Chill 33 cl','Bière'],['Chill 50 cl','Bière'],['Doppel Munich 33 cl','Bière'],['Doppel Munich 65 cl','Bière'],['Guinness 33 cl','Bière'],['Guinness 65 cl','Bière'],['Jus 30 cl','Sucrerie'],['Jus 60 cl','Sucrerie'],['Regab 33 cl','Bière'],['Regab 65 cl','Bière'],['Sombreros 33 cl','Bière'],['Sombreros 50 cl','Bière'],['Sumol 60 cl','Sucrerie'],['Vino Cola 33 cl','Sucrerie'],['Flag 50 cl','Bière']];
 const bpcOf=n=>/65|60/.test(n)?12:/50/.test(n)?20:24;
 
 const CPT={'104':"Compte de l'exploitant",'31':'Marchandises','6031':'Variation des stocks de marchandises','401':'Fournisseurs','4094':'Fournisseurs, créances pour emballages à rendre','4194':'Clients, dettes pour emballages consignés','4431':'État, TVA facturée','4452':'État, TVA récupérable sur achats','521':'Banques','5521':'Monnaie électronique – Airtel Money','5522':'Monnaie électronique – Moov Money','571':'Caisse','601':'Achats de marchandises','6015':'Frais sur achats','605':'Autres achats','618':'Autres frais de transport','622':'Locations et charges locatives','624':'Entretien, réparations','628':'Frais de télécommunications','631':'Frais bancaires','641':'Impôts et taxes directs','661':'Rémunérations du personnel','658':'Charges diverses','701':'Ventes de marchandises','758':'Produits divers'};
@@ -125,12 +125,34 @@ const DEP=['605','618','622','624','628','631','641','661','658'];
 
 function fresh(){return{v:1,
  cfg:{nom:'Dépôt de Boissons',adresse:'Libreville',tel:'',nif:'',rccm:'',ticket:80,tva:0,wa0:true,pied:'Merci de votre confiance !',regles:[{min:10,rem:0},{min:50,rem:0}]},
- produits:SEED.map(([nom,cat,pa],i)=>({id:'p'+i,nom,cat,bpc:bpcOf(nom),pa,pv:0,cons:0,stock:0,vides:0,seuil:5,actif:true})),
- fournisseurs:[{id:'f0',nom:'Charles Leclaire Distribution',tel:'077691911',adresse:'Angondjé Château, route du Cap Caravane – Akanda',note:'Distributeur agréé SOBRAGA'}],
+ produits:SEED.map(([nom,cat],i)=>({id:'p'+i,nom,cat,bpc:bpcOf(nom),pa:0,pv:0,cons:0,stock:0,vides:0,seuil:5,actif:true})),
+ fournisseurs:[{id:'f0',nom:'Mon fournisseur',tel:'',adresse:'',note:'À compléter'}],
  clients:[{id:'c0',nom:'Client comptoir',tel:'',remise:0}],
- ventes:[],achats:[],sessions:[],deps:[],mvts:[],ecr:[],seq:{V:0,A:0,S:0,E:0},lastBackup:null}}
+ ventes:[],achats:[],sessions:[],deps:[],mvts:[],ecr:[],seq:{V:0,A:0,S:0,E:0,R:0,AR:0},lastBackup:null}}
+/* ---------- Activation ----------
+   Un appareil qui contient déjà des données n'est JAMAIS bloqué.
+   Un nouvel appareil demande un code, vérifié sur place (sans Internet) avec la clé publique. */
+const DEMO=true;
+const LIC_KEY='depot_licence',WA_VENTE='241077840012';
+const CLE_PUB={"kty":"EC","crv":"P-256","x":"YgWf7CfG3BdZIWPuCpcp1Zqw4l8RGVc_Ae8WaTUv4bk","y":"rNtg8uAYgSWSMYy7tP28U1lM9M7E8M00Z35QDIfUSOY"};
+let brut0=null;try{brut0=localStorage.getItem(KEY)}catch(e){}
+let LIC={};try{LIC=JSON.parse(localStorage.getItem(LIC_KEY))||{}}catch(e){}
+let actif=DEMO||brut0!==null;
+function idAppareil(){if(!LIC.id){const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ',r=crypto.getRandomValues(new Uint32Array(8)),t=[...r].map(x=>A[x%A.length]).join('');LIC.id='DEP-'+t.slice(0,4)+'-'+t.slice(4);try{localStorage.setItem(LIC_KEY,JSON.stringify(LIC))}catch(e){}}return LIC.id}
+function lireCode(t){t=String(t||'').toUpperCase();const m=t.match(/[A-Z2-7]{103}/);if(m)return m[0];const c=t.replace(/[^A-Z2-7]/g,'');return c.length===103?c:''}
+async function codeOk(code,id){try{const B='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',o=[];let v=0,n=0;for(const c of code){v=((v<<5)|B.indexOf(c))&0xfff;n+=5;if(n>=8){n-=8;o.push((v>>n)&255)}}
+ const k=await crypto.subtle.importKey('jwk',CLE_PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,new Uint8Array(o),new TextEncoder().encode('licence:'+id))}catch(e){return false}}
+function ecranCode(){const id=idAppareil(),msg='Bonjour, je souhaite activer Dépôt de Boissons. Mon numéro d\'appareil : '+id;
+ return `<section class="card" style="max-width:560px;margin:16px auto"><h2>Activer l'application</h2>
+<p>Cette application s'active une seule fois sur cet appareil. Ensuite, elle fonctionne même sans Internet.</p>
+<p><b>1.</b> Envoyez votre numéro d'appareil :</p><p id="licId" style="font-size:24px;font-weight:700;letter-spacing:1px;user-select:all;margin:4px 0 10px">${id}</p>
+<a class="btn ok" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${WA_VENTE}?text=${encodeURIComponent(msg)}">Envoyer par WhatsApp</a>
+<label style="margin-top:18px"><b>2.</b> Copiez le message reçu et collez-le ici :<textarea id="licCode" rows="4" autocomplete="off" spellcheck="false" style="width:100%;font:inherit;padding:8px"></textarea></label>
+<div class="acts"><button class="btn pri" data-act="activer">Activer</button></div><p id="licErr" class="bad" role="alert"></p>
+<p class="mut">Vous voulez seulement essayer ? <a href="https://ngomajeanbaptiste-boop.github.io/demos/depot-boissons/">Ouvrir la démo gratuite</a></p></section>`}
 let D=null;
-try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+try{D=JSON.parse(brut0)}catch(e){}
 if(!D||!D.produits)D=fresh();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}}
 const P=id=>D.produits.find(p=>p.id===id);
@@ -182,7 +204,7 @@ function waNum(t){let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.star
 function openWA(tel,text){const n=waNum(tel);const u=`https://wa.me/${n}?text=${encodeURIComponent(text)}`;const w=window.open(u,'_blank');if(!w)location.href=u}
 function ticketHtml(v){const c=D.cfg;return `<div class="tk" style="width:${c.ticket==58?'48mm':'72mm'}">
 <div class="c"><b>${esc(c.nom)}</b>${c.adresse?'<br>'+esc(c.adresse):''}${c.tel?'<br>Tél. '+esc(c.tel):''}${c.nif?'<br>NIF '+esc(c.nif):''}${c.rccm?'<br>RCCM '+esc(c.rccm):''}</div><hr>
-<div>Reçu ${esc(v.num)}<br>${dt(v.date)}<br>Client : ${esc(v.client)}</div><hr>
+${DEMO?'<div class="c"><b>*** DÉMO – SANS VALEUR ***</b></div>':''}<div>Reçu ${esc(v.num)}<br>${dt(v.date)}<br>Client : ${esc(v.client)}</div><hr>
 ${v.lignes.map(l=>`<div>${esc(l.nom)}</div><div class="r">${l.q} cs x ${N(l.pu)} = ${N(l.q*l.pu)}</div>`).join('')}<hr>
 <div class="row"><span>Sous-total</span><span>${N(v.brut)}</span></div>
 ${v.rem?`<div class="row"><span>Remise</span><span>-${N(v.rem)}</span></div>`:''}
@@ -192,7 +214,7 @@ ${v.cons?`<div class="row"><span>Consigne</span><span>${N(v.cons)}</span></div>`
 ${v.recu>v.total?`<div class="row"><span>Monnaie</span><span>${N(v.recu-v.total)}</span></div>`:''}
 ${v.annul?'<div class="c"><b>*** VENTE ANNULÉE ***</b></div>':''}
 <hr><div class="c">${esc(c.pied)}</div></div>`}
-function waRecuText(v){const c=D.cfg;let t=`*${c.nom}*\nReçu ${v.num} du ${dt(v.date)}\nClient : ${v.client}\n\n`+v.lignes.map(l=>`• ${l.nom} : ${l.q} cs × ${N(l.pu)} = ${N(l.q*l.pu)} F`).join('\n')+`\n\nSous-total : ${N(v.brut)} F`;if(v.rem)t+=`\nRemise : −${N(v.rem)} F`;if(v.cons)t+=`\nConsigne : ${N(v.cons)} F`;return t+`\n*TOTAL : ${N(v.total)} F*\nPaiement : ${v.mode}\n\n${c.pied}`}
+function waRecuText(v){const c=D.cfg;let t=(DEMO?'*** DÉMO – SANS VALEUR ***\n':'')+`*${c.nom}*\nReçu ${v.num} du ${dt(v.date)}\nClient : ${v.client}\n\n`+v.lignes.map(l=>`• ${l.nom} : ${l.q} cs × ${N(l.pu)} = ${N(l.q*l.pu)} F`).join('\n')+`\n\nSous-total : ${N(v.brut)} F`;if(v.rem)t+=`\nRemise : −${N(v.rem)} F`;if(v.cons)t+=`\nConsigne : ${N(v.cons)} F`;return t+`\n*TOTAL : ${N(v.total)} F*\nPaiement : ${v.mode}\n\n${c.pied}`}
 function printHtml(h){$('#ticket').innerHTML=h;setTimeout(()=>{try{window.print()}catch(e){toast("Impression impossible ici : ouvrez le fichier dans Chrome")}},60)}
 
 /* ---------- Vente ---------- */
@@ -350,7 +372,7 @@ ${D.fournisseurs.map(f=>`<tr><td>${esc(f.nom)}${f.note?`<br><small class="mut">$
 produits(){return `<section class="card"><h2>Produits (vendus au casier)</h2><div class="acts" style="margin:0 0 12px"><button class="btn pri" data-act="editP">Ajouter un produit</button><button class="btn" data-act="lot">Modifier tous les prix</button></div>
 <div class="scroll"><table><tr><th>Produit</th><th class="n">Btl/cs</th><th class="n">Achat/cs</th><th class="n">Vente/cs</th><th class="n">Marge</th><th class="n">Consigne</th><th></th></tr>
 ${D.produits.map(p=>`<tr${p.actif?'':' style="opacity:.5"'}><td>${esc(p.nom)}<br><small class="mut">${esc(p.cat)}</small></td><td class="n">${p.bpc}</td><td class="n">${N(p.pa)}</td><td class="n">${p.pv?N(p.pv):'<i class="warn">à définir</i>'}</td><td class="n">${p.pv?N(p.pv-p.pa):'—'}</td><td class="n">${p.cons?N(p.cons):'—'}</td><td><button class="btn sm" data-act="editP" data-id="${p.id}">Modifier</button></td></tr>`).join('')}</table></div>
-<p class="mut">Prix d'achat repris de la facture Charles Leclaire Distribution. Le nombre de bouteilles par casier est une valeur par défaut à vérifier.</p></section>`},
+<p class="mut">Complétez vos prix d'achat et de vente avec « Prix par casier ». Le nombre de bouteilles par casier est une valeur par défaut à vérifier.</p></section>`},
 
 compta(){const cur=ymd(new Date()).slice(0,7),per=st.per||cur,tab=st.ct;
  const months=[...new Set([cur,...D.ecr.map(e=>ymd(e.date).slice(0,7))])].sort().reverse();
@@ -412,7 +434,7 @@ param(){const c=D.cfg;return `<section class="card"><h2>Informations du dépôt<
 <h2 style="margin-top:10px">Remises par quantité</h2><p class="mut">Remise accordée par casier dès qu'une vente atteint un nombre de casiers. La règle la plus haute atteinte s'applique.</p>
 <div id="regles">${c.regles.map((r,i)=>`<div class="row2"><label>À partir de (casiers)<input type="number" data-rmin="${i}" value="${r.min}"></label><label>Remise par casier (F)<input type="number" data-rrem="${i}" value="${r.rem}"></label></div>`).join('')}</div>
 <div class="acts"><button class="btn" data-act="addRegle">Ajouter une règle</button><button class="btn pri" data-act="saveCfg">Enregistrer les réglages</button></div></section>
-<section class="card"><h2>Sauvegarde</h2><p class="mut">Version de l'appli : <b>9</b> (11 déc. 2026)</p><p>Les données sont gardées dans ce navigateur, sur cet appareil. Exportez une sauvegarde régulièrement et importez-la pour passer sur un autre téléphone, tablette ou ordinateur.</p>
+<section class="card"><h2>Sauvegarde</h2><p class="mut">Version de l'appli : <b>10</b> (18 déc. 2026)</p><p>Les données sont gardées dans ce navigateur, sur cet appareil. Exportez une sauvegarde régulièrement et importez-la pour passer sur un autre téléphone, tablette ou ordinateur.</p>
 ${D.lastBackup?`<p class="mut">Dernière sauvegarde : ${dt(D.lastBackup)}</p>`:''}
 <div class="acts"><button class="btn pri" data-act="exp">Exporter une sauvegarde</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink)">Importer une sauvegarde<input type="file" id="imp" accept=".json,application/json" style="display:none"></label><button class="btn" data-act="resetOps">Effacer les opérations seulement</button><button class="btn" data-act="reset">Tout effacer</button></div><p class="mut" style="margin-top:8px">« Effacer les opérations seulement » remet à zéro le stock, les ventes, les achats, la caisse, les photos et toute la comptabilité, mais garde les produits et leurs prix, les clients, les fournisseurs et les réglages. « Tout effacer » remet l'appli comme au premier jour.</p><div></div></section>`}
 };
@@ -432,6 +454,9 @@ const modeOpts=()=>Object.keys(MODES).map(m=>`<option>${m}</option>`).join('');
 const val=id=>$(id)?.value.trim()??'';
 const num=id=>+($(id)?.value)||0;
 const ACT={
+async activer(){const c=lireCode(val('#licCode')),er=$('#licErr');if(!c)return er.textContent='Code introuvable ou incomplet. Collez tout le message reçu.';
+ if(!await codeOk(c,idAppareil()))return er.textContent='Ce code ne correspond pas à cet appareil. Vérifiez le numéro envoyé.';
+ LIC.code=c;try{localStorage.setItem(LIC_KEY,JSON.stringify(LIC))}catch(e){}actif=true;save();go('dash');toast('Application activée. Bienvenue !')},
 close:closeM,
 dq(_,b){const l=cart.lines[+b.dataset.i];l.q=Math.max(1,l.q+(+b.dataset.d));if(!l.vEd&&P(l.pid).cons)l.v=l.q;refreshCart()},
 rm(_,b){cart.lines.splice(+b.dataset.i,1);refreshCart()},
@@ -590,14 +615,16 @@ function paAt(pid,date){let b=null;for(const a of D.achats)if(a.statut==='Reçue
 function readRegles(){D.cfg.regles=D.cfg.regles.map((r,i)=>({min:+($(`[data-rmin="${i}"]`)?.value)||0,rem:+($(`[data-rrem="${i}"]`)?.value)||0}))}
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function cmdText(a){const f=FO(a.fid)||{},c=D.cfg;const vid=a.lignes.filter(l=>(P(l.pid)?.cons||0)>0&&(P(l.pid)?.vides||0)>0);
- let t=`Bonjour ${f.nom||''},\nVoici notre commande *${a.num}* du ${dOnly(a.date)} :\n\n`+a.lignes.map(l=>`• ${l.nom} : *${l.q} casier${l.q>1?'s':''}*`).join('\n')+`\n\nTotal : ${sum(a.lignes,l=>l.q)} casiers (environ ${N(sum(a.lignes,l=>l.q*l.pu))} F)`;
+ let t=(DEMO?'*** DÉMO – COMMANDE FICTIVE ***\n':'')+`Bonjour ${f.nom||''},\nVoici notre commande *${a.num}* du ${dOnly(a.date)} :\n\n`+a.lignes.map(l=>`• ${l.nom} : *${l.q} casier${l.q>1?'s':''}*`).join('\n')+`\n\nTotal : ${sum(a.lignes,l=>l.q)} casiers (environ ${N(sum(a.lignes,l=>l.q*l.pu))} F)`;
  if(vid.length)t+=`\nVides à rendre : `+vid.map(l=>`${l.nom} ${Math.min(P(l.pid).vides,l.q)}`).join(', ');
  return t+`\n\nMerci.\n${c.nom}${c.tel?' – '+c.tel:''}`}
 
 /* ---------- Rendu & événements ---------- */
 let page=(location.hash||'').slice(1);if(!PAGES.some(p=>p[0]===page))page='dash';
 function go(p){page=p;try{history.replaceState(null,'','#'+p)}catch(e){}render();window.scrollTo(0,0)}
-function render(){$('#nav').innerHTML=PAGES.map(([k,t])=>`<button data-go="${k}" class="${k===page?'cur':''}">${t}</button>`).join('');
+function render(){
+ if(!actif){$('#nav').innerHTML='';$('#sb').style.display='none';$('#hname').textContent='Dépôt de Boissons';$('#app').innerHTML=ecranCode();return}
+ $('#sb').style.display='';$('#nav').innerHTML=PAGES.map(([k,t])=>`<button data-go="${k}" class="${k===page?'cur':''}">${t}</button>`).join('');
  const s=sess();$('#sb').className='badge'+(s?' on':'');$('#sb').textContent=s?'Caisse ouverte':'Caisse fermée';$('#hname').textContent=D.cfg.nom;
  $('#app').innerHTML=V[page]();const cur=$('#nav .cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
 document.addEventListener('click',e=>{
@@ -614,6 +641,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.ph&&t.files.length){addPhotos([...t.files]);t.value='';return}
  if(t.id==='cCli'){cart.client=t.value;refreshCart()}else if(t.id==='cMode'){cart.mode=t.value;refreshCart()}else if(t.dataset.f){}
  else if(t.id==='vf'){st.vf=t.value;render()}else if(t.id==='per'){st.per=t.value;render()}else if(t.id==='glc'){st.gl=t.value;render()}
+ else if(t.id==='imp'&&t.files[0]&&DEMO){t.value='';toast('Import indisponible dans la démo')}
  else if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.produits||!x.ecr)throw 0;if(!confirm('Remplacer les données de cet appareil par cette sauvegarde ?'))return;const ph=x.photos||[];delete x.photos;D=x;save();IDB.clear().then(()=>Promise.all(ph.map(o=>IDB.put(o)))).catch(()=>{});go('dash');toast('Sauvegarde importée')}catch(err){toast('Fichier de sauvegarde invalide')}};r.readAsText(t.files[0])}});
 
 /* ---------- DÉMO : données fictives créées avec les fonctions de l'appli ---------- */
@@ -621,7 +649,7 @@ function seedDemo(){
  D=fresh();const c=D.cfg;Object.assign(c,{nom:'Dépôt Démo',adresse:'Libreville (adresse fictive)',tel:'',pied:'Merci ! (reçu de démonstration)'});
  D.fournisseurs=[{id:'f0',nom:'Distributeur Démo',tel:'',adresse:'Libreville',note:'Fournisseur fictif'}];
  D.clients=[{id:'c0',nom:'Client comptoir',tel:'',remise:0},{id:'c1',nom:'Bar Le Palmier (démo)',tel:'',remise:0},{id:'c2',nom:'Snack Chez Ida (démo)',tel:'',remise:0},{id:'c3',nom:'Maquis La Détente (démo)',tel:'',remise:0}];
- D.produits.forEach(p=>{p.pv=Math.ceil(p.pa*1.08/100)*100});save();
+ D.produits.forEach((p,i)=>{p.pa=6000+(i*7%9)*500;p.pv=p.pa+500+(i%3)*100});save();localStorage.setItem('depot_demo_debut',Date.now());
  let s=7;const rnd=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
  const day=k=>{const d=new Date();d.setDate(d.getDate()-k);return ymd(d)};
  const setv=(sel,v)=>{const e=$('#modal '+sel);if(e)e.value=v};
@@ -642,9 +670,11 @@ function seedDemo(){
  }finally{window.confirm=oc}
  const tt=$('#toast');if(tt)tt.style.display='none';st.rd=null;st.rc=null;page='dash';try{history.replaceState(null,'','#dash')}catch(e){}save();
 }
-if(!localStorage.getItem(KEY))seedDemo();
+/* La démo se remet à zéro 7 jours après sa première ouverture */
+const debutDemo=+localStorage.getItem('depot_demo_debut')||0,finie=Date.now()-debutDemo>7*864e5;
+if(!localStorage.getItem(KEY)||finie){IDB.clear().catch(()=>{});seedDemo()}
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p!==page&&PAGES.some(x=>x[0]===p)){page=p;render()}});
-render();
+if(!actif&&LIC.code)codeOk(LIC.code,LIC.id).then(ok=>{actif=ok;render()});else render();
 /* Installation sur l'écran d'accueil + fonctionnement hors ligne */
 if(false)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
