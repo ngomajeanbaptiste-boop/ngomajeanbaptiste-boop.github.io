@@ -37,6 +37,7 @@ def immogestion(src, dst):
                "const KEYS = { studios: 'immodemo_studios', payments: 'immodemo_payments', history: 'immodemo_history', settings: 'immodemo_settings', compta: 'immodemo_compta' };")
     s = rep(s, "const FLAG = 'immo_demo_purged';", "const FLAG = 'immodemo_purged';")
     s = rep(s, "const k = 'immo__test';", "const k = 'immodemo__test';")
+    s = rep(s, "const DEMO = false;", "const DEMO = true;")
     assert "'immo_" not in s, "une clé de la vraie appli reste dans la démo"
     # 2) Ne jamais effacer les données fictives (nettoyage prévu pour la vraie appli)
     s = rep(s, "        purgeLegacyDemo();\n", "")
